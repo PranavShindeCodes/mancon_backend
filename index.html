@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Admin Approval Panel</title>
+
+    <style>
+      body {
+        margin: 0;
+        font-family: "Segoe UI", sans-serif;
+        background: #f4f6f9;
+      }
+
+      h1 {
+        text-align: center;
+        padding: 20px;
+        margin: 0;
+        background: #1e293b;
+        color: white;
+      }
+
+      /* Tabs */
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 15px;
+        justify-content: center;
+        background: #e2e8f0;
+      }
+
+      .tab {
+        padding: 8px 14px;
+        border-radius: 20px;
+        border: none;
+        background: white;
+        cursor: pointer;
+        font-weight: 500;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      }
+
+      .tab.active {
+        background: #2563eb;
+        color: white;
+      }
+
+      /* Cards */
+      .container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        padding: 20px;
+        justify-content: center;
+      }
+
+      .card {
+        background: white;
+        width: 260px;
+        border-radius: 12px;
+        padding: 15px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        text-align: center;
+      }
+
+      .card img {
+        width: 90px;
+        height: 90px;
+        border-radius: 50%;
+        object-fit: cover;
+        margin-bottom: 10px;
+      }
+
+      .card p {
+        margin: 4px 0;
+        font-size: 14px;
+      }
+
+      .approve {
+        margin-top: 10px;
+        width: 100%;
+        padding: 8px;
+        border: none;
+        border-radius: 8px;
+        background: #16a34a;
+        color: white;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      .approve:hover {
+        background: #15803d;
+      }
+
+      .empty {
+        text-align: center;
+        font-size: 16px;
+        color: #555;
+        width: 100%;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Admin Approval Panel</h1>
+
+    <div class="tabs" id="tabs"></div>
+    <div class="container" id="users"></div>
+
+    <script>
+      const API = "http://localhost:1000/api/user";
+
+      const classes = [
+        "BCA I",
+        "BCA II",
+        "BCA III",
+        "MCA I",
+        "MCA II",
+        "MBA I",
+        "MBA II",
+        "BBA I",
+        "BBA II",
+        "BBA III",
+      ];
+
+      let allUsers = [];
+      let activeClass = classes[0];
+
+      // Create tabs
+      const tabsDiv = document.getElementById("tabs");
+      classes.forEach((cls) => {
+        const btn = document.createElement("button");
+        btn.innerText = cls;
+        btn.className = "tab";
+        if (cls === activeClass) btn.classList.add("active");
+
+        btn.onclick = () => {
+          activeClass = cls;
+          document
+            .querySelectorAll(".tab")
+            .forEach((t) => t.classList.remove("active"));
+          btn.classList.add("active");
+          renderUsers();
+        };
+
+        tabsDiv.appendChild(btn);
+      });
+
+      // Load users
+      async function loadUsers() {
+        const res = await fetch(API);
+        const result = await res.json();
+        allUsers = result.data || [];
+        renderUsers();
+      }
+
+      // Render users by class
+      function renderUsers() {
+        const container = document.getElementById("users");
+        container.innerHTML = "";
+
+        const filtered = allUsers.filter(
+          (u) => u.classYear === activeClass && u.status == false
+        );
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="empty">No pending students</div>`;
+          return;
+        }
+
+        filtered.forEach((u) => {
+          container.innerHTML += `
+        <div class="card">
+          ${u.image ? `<img src="${u.image}" />` : ""}
+          <p><b>${u.name}</b></p>
+          <p>ID: ${u.idCard}</p>
+          <p>${u.classYear}</p>
+          <button class="approve" onclick="approveUser('${u.idCard}')">
+            Approve
+          </button>
+        </div>
+      `;
+        });
+      }
+
+      // Approve user
+      async function approveUser(idCard) {
+        await fetch(`${API}/${idCard}`, { method: "PUT" });
+        alert("User Approved ✅");
+        loadUsers();
+      }
+
+      loadUsers();
+    </script>
+  </body>
+</html>
